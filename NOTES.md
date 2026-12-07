@@ -1,0 +1,5 @@
+- **What broke:** `normalize_city` matched aliases case-sensitively without collapsing whitespace; `min_years` used `nums[-1]` (highest number) instead of the lowest; `dedupe` used raw case-sensitive `(company, title, city)` keys.
+- **What changed (Backend):** Updated `jobfeed/feed.py` to normalize case/whitespace in `normalize_city` and `dedupe`, pick `min()` in `min_years`, handle missing/malformed inputs safely, and add `search(jobs, city=None, role_contains=None, fresher_only=True)` sorted newest-first.
+- **What changed (API & Tests):** Added FastAPI server `api.py` (`GET /`, `/health`, `/stats`, `/jobs`) and `tests/test_search_and_api.py` without modifying `tests/test_feed.py` or `data/jobs.json`.
+- **Additional Frontend Scope:** Built an optional React + TypeScript + Vite + Tailwind CSS + Framer Motion UI (`frontend/`, branded NEXORA) wired to the FastAPI backend beyond the primary Backend track.
+- **What was deliberately left out:** No database, user authentication, application submission flow, or fake statistics were added; cloud deployment and GitHub push were left out pending repository remote/credentials.
