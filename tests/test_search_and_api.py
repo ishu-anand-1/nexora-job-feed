@@ -1,7 +1,7 @@
 import copy
 from fastapi.testclient import TestClient
 
-from api import app
+from api import _get_cors_origins, app
 from jobfeed.feed import (
     dedupe,
     fresher_feed,
@@ -288,4 +288,26 @@ def test_fuzzy_search_combined_with_city_and_fresher_and_suggestions_api():
     empty_sug = client.get("/suggestions", params={"q": "randomxyz123"})
     assert empty_sug.status_code == 200
     assert empty_sug.json()["suggestions"] == []
+
+
+def test_production_cors_origin_and_env_parsing(monkeypatch):
+    prod_origin = "https://nexora-job-feed.vercel.app"
+    preflight = client.options(
+        "/jobs",
+        headers={
+            "Origin": prod_origin,
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+    assert preflight.status_code == 200
+    assert preflight.headers.get("access-control-allow-origin") == prod_origin
+
+    monkeypatch.setenv(
+        "CORS_ORIGINS",
+        " https://nexora-job-feed.vercel.app/ , *, http://localhost:5173 ",
+    )
+    assert _get_cors_origins() == [
+        "https://nexora-job-feed.vercel.app",
+        "http://localhost:5173",
+    ]
 

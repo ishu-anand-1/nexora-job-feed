@@ -16,6 +16,7 @@ BASE_DIR = Path(__file__).resolve().parent
 DEFAULT_DATA_PATH = BASE_DIR / "data" / "jobs.json"
 
 DEFAULT_CORS_ORIGINS = [
+    "https://nexora-job-feed.vercel.app",
     "http://localhost:5173",
     "http://127.0.0.1:5173",
     "http://localhost:4173",
@@ -27,7 +28,12 @@ def _get_cors_origins() -> list[str]:
     raw = os.getenv("CORS_ORIGINS", "").strip()
     if not raw:
         return DEFAULT_CORS_ORIGINS
-    return [origin.strip() for origin in raw.split(",") if origin.strip()]
+    origins = [
+        origin.strip().rstrip("/")
+        for origin in raw.split(",")
+        if origin.strip() and origin.strip() != "*"
+    ]
+    return list(dict.fromkeys(origins)) or DEFAULT_CORS_ORIGINS
 
 
 def _get_data_path() -> Path:

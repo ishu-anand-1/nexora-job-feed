@@ -160,5 +160,15 @@ npm run build
 
 ## Deployment Notes
 
-- **Backend (Render / Railway / Fly.io):** `uvicorn api:app --host 0.0.0.0 --port $PORT` (configured in `Procfile`), setting `CORS_ORIGINS` to your deployed frontend origin.
-- **Frontend (Vercel):** Deploy `frontend/` with Vite preset (`frontend/vercel.json`) and set `VITE_API_BASE_URL` to your deployed backend URL.
+- **Backend (Render):**
+  - Root Directory: blank (repository root)
+  - Build Command: `pip install -r requirements.txt`
+  - Start Command: `uvicorn api:app --host 0.0.0.0 --port $PORT` (configured in `Procfile`)
+  - Environment Variable: `CORS_ORIGINS=https://nexora-job-feed.vercel.app`
+- **Frontend (Vercel):**
+  - Root Directory: `frontend`
+  - Framework Preset: `Vite` (`frontend/vercel.json`)
+  - Install Command: `npm install`
+  - Build Command: `npm run build`
+  - Output Directory: `dist`
+  - Environment Variable: `VITE_API_BASE_URL=https://nexora-job-feed.onrender.com` (requires a redeploy after changing env vars)

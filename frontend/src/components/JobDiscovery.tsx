@@ -36,6 +36,7 @@ interface JobDiscoveryProps {
   onSelectedCityChange: (value: string) => void;
   onFresherOnlyChange: (value: boolean) => void;
   onClearFilters: () => void;
+  onRetryMetadata?: () => void;
 }
 
 export const PAGE_SIZE = 6;
@@ -121,6 +122,7 @@ export function JobDiscovery({
   onSelectedCityChange,
   onFresherOnlyChange,
   onClearFilters,
+  onRetryMetadata,
 }: JobDiscoveryProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const latestRequestIdRef = useRef(0);
@@ -129,6 +131,7 @@ export function JobDiscovery({
   const [jobs, setJobs] = useState<Job[]>([]);
   const [count, setCount] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [slowLoading, setSlowLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [retryToken, setRetryToken] = useState(0);
 
@@ -216,9 +219,16 @@ export function JobDiscovery({
     const requestId = ++latestRequestIdRef.current;
     const controller = new AbortController();
     setLoading(true);
+    setSlowLoading(false);
     setError(null);
     setCurrentPage(1);
     resetJellyTransforms();
+
+    const slowTimer = window.setTimeout(() => {
+      if (requestId === latestRequestIdRef.current) {
+        setSlowLoading(true);
+      }
+    }, 3000);
 
     fetchJobs(
       {
@@ -235,6 +245,7 @@ export function JobDiscovery({
         setJobs(data.jobs);
         setCount(data.count);
         setLoading(false);
+        setSlowLoading(false);
       })
       .catch((err: unknown) => {
         if (err instanceof DOMException && err.name === "AbortError") {
@@ -249,9 +260,13 @@ export function JobDiscovery({
             : "Unable to load opportunities from the backend API.";
         setError(message);
         setLoading(false);
+        setSlowLoading(false);
       });
 
-    return () => controller.abort();
+    return () => {
+      window.clearTimeout(slowTimer);
+      controller.abort();
+    };
   }, [selectedCity, debouncedQuery, fresherOnly, retryToken, resetJellyTransforms]);
 
   const activeFilterCount =
@@ -292,8 +307,9 @@ export function JobDiscovery({
   );
 
   const handleRetry = useCallback(() => {
+    onRetryMetadata?.();
     setRetryToken((prev) => prev + 1);
-  }, []);
+  }, [onRetryMetadata]);
 
   return (
     <section
@@ -466,10 +482,16 @@ export function JobDiscovery({
 
           <div className="lg:col-span-8 xl:col-span-9">
             {loading ? (
-              <div
-                aria-label="Loading opportunities"
-                className="grid grid-cols-1 gap-4 md:grid-cols-2"
-              >
+              <div className="space-y-4">
+                {slowLoading && (
+                  <p className="rounded-xl border border-[#E4E7EC] bg-white px-4 py-2.5 text-xs text-[#475467]">
+                    Waking up backend server on Render — initial request may take a few seconds…
+                  </p>
+                )}
+                <div
+                  aria-label="Loading opportunities"
+                  className="grid grid-cols-1 gap-4 md:grid-cols-2"
+                >
                 {Array.from({ length: PAGE_SIZE }).map((_, idx) => (
                   <div
                     key={idx}
@@ -486,6 +508,7 @@ export function JobDiscovery({
                     </div>
                   </div>
                 ))}
+                </div>
               </div>
             ) : error ? (
               <div

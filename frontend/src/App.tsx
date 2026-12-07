@@ -9,6 +9,7 @@ import { fetchDatasetStats } from "./lib/api";
 export function App() {
   const [cities, setCities] = useState<string[]>([]);
   const [titles, setTitles] = useState<string[]>([]);
+  const [statsRetryToken, setStatsRetryToken] = useState(0);
   const [searchInput, setSearchInput] = useState("");
   const [selectedCity, setSelectedCity] = useState("");
   const [fresherOnly, setFresherOnly] = useState(true);
@@ -29,7 +30,13 @@ export function App() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [statsRetryToken]);
+
+  const handleRetryStats = useCallback(() => {
+    if (cities.length === 0 || titles.length === 0) {
+      setStatsRetryToken((prev) => prev + 1);
+    }
+  }, [cities.length, titles.length]);
 
   const handleClearFilters = useCallback(() => {
     setSearchInput("");
@@ -89,6 +96,7 @@ export function App() {
           onSelectedCityChange={setSelectedCity}
           onFresherOnlyChange={setFresherOnly}
           onClearFilters={handleClearFilters}
+          onRetryMetadata={handleRetryStats}
         />
         <HowItWorks />
       </main>

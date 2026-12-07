@@ -36,7 +36,7 @@ export function Footer() {
               About
             </a>
             <a
-              href="https://github.com"
+              href="https://github.com/ishu-anand-1/nexora-job-feed"
               target="_blank"
               rel="noopener noreferrer"
               className="font-medium text-[#475467] transition-colors hover:text-[#101828]"

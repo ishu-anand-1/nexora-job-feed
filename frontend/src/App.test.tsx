@@ -281,12 +281,18 @@ describe("NEXORA App integration & Pagination", () => {
     expect(
       await screen.findByText("Could not reach the job feed API")
     ).toBeInTheDocument();
-    expect(screen.getByText("Backend offline")).toBeInTheDocument();
+    expect(
+      screen.getByText(/Unable to reach the backend API/i)
+    ).toBeInTheDocument();
 
     vi.stubGlobal("fetch", createFetchMock());
     await user.click(screen.getByRole("button", { name: /Retry/i }));
 
     expect(await screen.findByText("Data Analyst")).toBeInTheDocument();
+    const blrOptions = await screen.findAllByRole("option", {
+      name: "Bengaluru",
+    });
+    expect(blrOptions).toHaveLength(2);
   });
 
   it("toggles mobile menu, collapsible filters, and synchronizes hero search state", async () => {

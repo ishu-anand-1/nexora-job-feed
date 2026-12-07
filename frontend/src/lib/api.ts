@@ -8,6 +8,8 @@ export const API_BASE_URL = envBaseUrl
     ? "http://127.0.0.1:8000"
     : "";
 
+const REQUEST_TIMEOUT_MS = 35000;
+
 let cachedStats: DatasetStats | null = null;
 let inFlightStatsPromise: Promise<DatasetStats> | null = null;
 
@@ -22,8 +24,9 @@ function buildUrl(path: string, params?: URLSearchParams): string {
       "API base URL is not configured. Set VITE_API_BASE_URL in your environment."
     );
   }
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   const query = params && params.toString() ? `?${params.toString()}` : "";
-  return `${API_BASE_URL}${path}${query}`;
+  return `${API_BASE_URL}${normalizedPath}${query}`;
 }
 
 export function buildJobsQueryParams(filters: JobFilters): URLSearchParams {
@@ -57,12 +60,55 @@ async function parseJsonResponse<T>(response: Response): Promise<T> {
   return (await response.json()) as T;
 }
 
+async function fetchWithTimeout(
+  url: string,
+  externalSignal?: AbortSignal
+): Promise<Response> {
+  const controller = new AbortController();
+  let timedOut = false;
+
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort();
+    } else {
+      externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+    }
+  }
+
+  const timeoutId = window.setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, REQUEST_TIMEOUT_MS);
+
+  try {
+    return await fetch(url, { signal: controller.signal });
+  } catch (err: unknown) {
+    if (timedOut) {
+      throw new Error(
+        "The backend server took too long to respond (it may be waking up from sleep). Please click Retry."
+      );
+    }
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw err;
+    }
+    throw new Error(
+      "Unable to reach the backend API. If the server is waking up or CORS is updating, wait a moment and click Retry."
+    );
+  } finally {
+    window.clearTimeout(timeoutId);
+    if (externalSignal) {
+      externalSignal.removeEventListener("abort", onExternalAbort);
+    }
+  }
+}
+
 export async function fetchJobs(
   filters: JobFilters,
   signal?: AbortSignal
 ): Promise<JobsResponse> {
   const params = buildJobsQueryParams(filters);
-  const response = await fetch(buildUrl("/jobs", params), { signal });
+  const response = await fetchWithTimeout(buildUrl("/jobs", params), signal);
   return parseJsonResponse<JobsResponse>(response);
 }
 
@@ -74,7 +120,7 @@ export async function fetchDatasetStats(): Promise<DatasetStats> {
     return inFlightStatsPromise;
   }
 
-  inFlightStatsPromise = fetch(buildUrl("/stats"))
+  inFlightStatsPromise = fetchWithTimeout(buildUrl("/stats"))
     .then((response) => parseJsonResponse<DatasetStats>(response))
     .then((data) => {
       cachedStats = data;

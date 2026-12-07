@@ -4,7 +4,7 @@ import { ArrowUpRight, Menu, X } from "lucide-react";
 const NAV_LINKS = [
   { label: "Find Jobs", href: "#jobs", external: false },
   { label: "About", href: "#how-it-works", external: false },
-  { label: "GitHub", href: "https://github.com", external: true },
+  { label: "GitHub", href: "https://github.com/ishu-anand-1/nexora-job-feed", external: true },
 ];
 
 export function Navbar() {
